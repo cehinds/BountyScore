@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Bounty Board</title>
+<meta name="description" content="A phone-first bounty tracker for game playthroughs, starting with Elden Ring. Progress ring against a budget, four big tap tiles for enemies, field bosses, dungeons and deaths, plus table, journey and bingo bounty views.">
+<meta name="theme-color" content="#f6f4ef" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#121110" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Bounties">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<div class="app">
+  <div class="hd">
+    <button id="saveBtn" aria-label="Switch profile or save">Loading…</button>
+    <button class="ic" id="undoBtn" aria-label="Undo" title="Undo" disabled>↶</button>
+    <div class="menu">
+      <button class="ic" id="menuBtn" aria-label="Menu" aria-expanded="false" aria-haspopup="true">☰</button>
+      <div id="menu" role="menu">
+        <button role="menuitem" data-open="saves">Profiles and saves</button>
+        <button role="menuitem" data-open="games">Games</button>
+        <button role="menuitem" data-open="timeline">Timeline</button>
+        <button role="menuitem" data-open="summary">Summary and payouts</button>
+        <button role="menuitem" data-open="settings">Settings</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="ringWrap">
+    <div class="side"><b id="tOwed">$0</b><span>Owed now</span></div>
+    <svg viewBox="0 0 120 120" role="img" aria-label="Earned against max payout">
+      <circle cx="60" cy="60" r="52" fill="none" stroke="var(--line)" stroke-width="10"/>
+      <circle id="ringArc" cx="60" cy="60" r="52" fill="none" stroke="var(--gold)" stroke-width="10" stroke-linecap="round" stroke-dasharray="326.73" stroke-dashoffset="326.73" transform="rotate(-90 60 60)"/>
+      <text id="tEarned" x="60" y="64" text-anchor="middle">$0</text>
+      <text id="ringSub" x="60" y="80" text-anchor="middle">of $500</text>
+    </svg>
+    <div class="side"><b id="tLeft">$500</b><span>Budget left</span></div>
+  </div>
+
+  <div class="grid" id="tiles">
+    <div class="tile c-en">
+      <button class="tap" data-k="enemies" data-n="1" aria-label="Add one enemy kill">
+        <span class="n" id="enCount">0</span>
+        <span class="l">Enemies</span>
+        <span class="s" id="enMoney">$0</span>
+        <span class="s" id="enNote"></span>
+      </button>
+      <button class="mini-b l" data-k="enemies" data-n="-1" aria-label="Remove one enemy">−1</button>
+      <button class="mini-b r" data-k="enemies" data-n="5" aria-label="Add five enemies">+5</button>
+    </div>
+    <div class="tile c-fb">
+      <button class="tap" data-k="fieldBosses" data-n="1" aria-label="Add one field boss">
+        <span class="n" id="fbCount">0</span>
+        <span class="l">Field bosses</span>
+        <span class="s" id="fbMoney">$0</span>
+        <span class="s" id="fbNote"></span>
+      </button>
+      <button class="mini-b l" data-k="fieldBosses" data-n="-1" aria-label="Remove one field boss">−1</button>
+    </div>
+    <div class="tile c-dg">
+      <button class="tap" data-k="dungeons" data-n="1" aria-label="Add one dungeon cleared">
+        <span class="n" id="dgCount">0</span>
+        <span class="l">Dungeons cleared</span>
+        <span class="s" id="dgMoney">$0</span>
+        <span class="s" id="dgNote"></span>
+      </button>
+      <button class="mini-b l" data-k="dungeons" data-n="-1" aria-label="Remove one dungeon">−1</button>
+    </div>
+    <div class="tile c-dt">
+      <button class="tap" data-k="deaths" data-n="1" aria-label="Add one death">
+        <span class="n" id="dtCount">0</span>
+        <span class="l">Deaths</span>
+        <span class="s" id="dtMoney"></span>
+        <span class="s" id="dtNote"></span>
+      </button>
+      <button class="mini-b l" data-k="deaths" data-n="-1" aria-label="Remove one death">−1</button>
+    </div>
+  </div>
+  <p class="mute" id="storeNote"></p>
+
+  <div class="foot">
+    <button id="bossBtn" aria-label="Open bounty list">
+      <span class="a" id="nextLbl">Bounty list</span>
+      <span id="nextName">—</span>
+    </button>
+    <button class="fb2" id="nextBtn" data-first="0" aria-label="Mark next boss felled">✓</button>
+    <button class="fb2" id="nextFt" data-first="1" aria-label="Mark next boss felled first try">1st try</button>
+  </div>
+</div>
+<div id="sheets"></div>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
