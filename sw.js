@@ -1,4 +1,4 @@
-const CACHE = "bounty-board-v1";
+const CACHE = "bounty-board-v2";
 const SHELL = [
   "./", "./index.html", "./manifest.webmanifest", "./css/app.css",
   "./js/app.js", "./js/core.js", "./js/model.js", "./js/main.js",

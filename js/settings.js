@@ -4,6 +4,45 @@ import { calc, scale, generate, baseForNew, TIERS, uid, num } from "./model.js";
 
 let root, snapped = false, isOpen = false;
 
+const LOCAL_MODS = ["model", "core", "main", "list", "timeline", "summary", "settings", "saves", "games", "app"];
+const REPO_ZIP_URL = "https://github.com/cehinds/BountyScore/archive/refs/heads/main.zip";
+
+function toB64(str) {
+  const bytes = new TextEncoder().encode(str);
+  let bin = "";
+  for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+  return btoa(bin);
+}
+
+async function buildStandaloneHtml() {
+  const [indexHtml, css, svg, ...mods] = await Promise.all([
+    fetch("./index.html").then(r => { if (!r.ok) throw new Error("index.html"); return r.text(); }),
+    fetch("./css/app.css").then(r => { if (!r.ok) throw new Error("app.css"); return r.text(); }),
+    fetch("./icons/icon.svg").then(r => r.ok ? r.text() : ""),
+    ...LOCAL_MODS.map(m => fetch(`./js/${m}.js`).then(r => { if (!r.ok) throw new Error(m + ".js"); return r.text(); })),
+  ]);
+  const imports = {};
+  LOCAL_MODS.forEach((m, i) => {
+    const src = mods[i].replace(/(from\s+["'])\.\/([a-z]+)\.js(["'])/g, "$1bounty/$2$3");
+    imports["bounty/" + m] = "data:text/javascript;base64," + toB64(src);
+  });
+  let out = indexHtml
+    .replace(/<link rel="manifest"[^>]*>\r?\n?/i, "")
+    .replace(/<link rel="apple-touch-icon"[^>]*>\r?\n?/i, "")
+    .replace(/<link rel="stylesheet" href="css\/app\.css">/i, () => `<style>\n${css}\n</style>`)
+    .replace(
+      /<script type="module" src="js\/app\.js"><\/script>/i,
+      () => `<script type="importmap">\n${JSON.stringify({ imports })}\n</script>\n<script type="module">import "bounty/app";</script>`
+    );
+  if (svg) {
+    out = out.replace(
+      /<link rel="icon" href="icons\/icon\.svg" type="image\/svg\+xml">/i,
+      () => `<link rel="icon" href="data:image/svg+xml;base64,${toB64(svg)}" type="image/svg+xml">`
+    );
+  }
+  return out;
+}
+
 const PAY = [
   ["bonus", "First-try bonus ($)", 0.5, 1],
   ["enRate", "Enemy rate ($)", 0.01, 0],
@@ -50,12 +89,19 @@ function build() {
       </div>
       <p class="mute" style="margin:8px 0 0">A line is a full row, column or diagonal of felled targets. Blackout is every target felled.</p>
     </div></details>
-    <details><summary>Targets (${s.bosses.length})</summary><div class="in">
+    <details><summary id="st-tsum">Targets (${s.bosses.length})</summary><div class="in">
       <div id="st-targets">${s.bosses.map(targetRow).join("")}</div>
       <button class="gold st-wide" data-act="add">Add target</button>
       <button class="st-wide" data-act="gen">Generate bounties from budget</button>
       <div class="row" style="margin-top:8px"><input id="st-gname" placeholder="Game name" aria-label="Name for new game" value="${esc(s.gameName ? s.gameName + " (custom)" : "")}"><button data-act="savegame">Save as game</button></div>
       <p class="mute" id="st-gmsg" style="margin:4px 0 0"></p>
+    </div></details>
+    <details><summary>Run locally</summary><div class="in">
+      <p class="mute" style="margin-top:0">Download a single self-contained HTML file to run offline directly on your computer (just double-click it—no server needed), or download the full project ZIP.</p>
+      <button class="gold st-wide" data-act="dl-local" style="margin-top:0">Download standalone HTML</button>
+      <a class="btn st-wide" href="${REPO_ZIP_URL}" download="BountyScore-main.zip">Download project ZIP (GitHub)</a>
+      <p class="mute" id="st-dlmsg" role="status" style="margin:6px 0 0"></p>
+      <p class="mute" style="margin:6px 0 0">With the ZIP: unzip and run <code>python3 -m http.server 8000</code>, then open <code>http://localhost:8000</code>.</p>
     </div></details>
     <button class="danger st-wide" data-act="reset" style="margin-top:18px">Reset progress</button>`;
   refresh();
@@ -156,6 +202,28 @@ async function onClick(e) {
       })),
     });
     saveGames(); $("st-gmsg").textContent = `Saved "${nm}". Pick it in Games or when starting a new save.`;
+  } else if (a === "dl-local") {
+    const msgEl = $("st-dlmsg");
+    if (location.protocol === "file:") {
+      if (msgEl) msgEl.textContent = "You are already running the standalone local file.";
+      return;
+    }
+    if (msgEl) msgEl.textContent = "Building standalone HTML…";
+    try {
+      const html = await buildStandaloneHtml();
+      const blob = new Blob([html], { type: "text/html;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "bounty-board-local.html";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+      if (msgEl) msgEl.textContent = "Downloaded bounty-board-local.html — double-click it to run offline.";
+    } catch (err) {
+      if (msgEl) msgEl.textContent = "Could not build local file (" + (err.message || "error") + "). Use the ZIP link below.";
+    }
   } else if (a === "reset") {
     if (!(await ask("Reset all kills, bosses, times and payouts in this run? Settings and targets stay.", "Reset"))) return;
     change(s => {
@@ -165,7 +233,7 @@ async function onClick(e) {
   }
 }
 function summaryCount() {
-  const sm = root.querySelectorAll("details summary")[2];
+  const sm = $("st-tsum");
   if (sm) sm.textContent = `Targets (${S().bosses.length})`;
 }
 
